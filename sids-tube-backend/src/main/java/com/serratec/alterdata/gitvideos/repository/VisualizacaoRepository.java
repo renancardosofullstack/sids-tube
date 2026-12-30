@@ -17,6 +17,8 @@ public interface VisualizacaoRepository extends JpaRepository<Visualizacao, Long
 
     Long countByVideoId(Long videoId);
 
+    void deleteByVideoId(Long videoId);
+
     // ================================
     //  CONSULTAS POR USUÁRIO (HISTÓRICO)
     // ================================

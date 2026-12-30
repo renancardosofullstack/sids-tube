@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api/api";
+import { mensagemDeErro } from "../../services/api/erros";
 import { FileText, Search, Download, Video, Tag, Calendar } from "lucide-react";
 import * as styles from "./styles";
 
@@ -98,7 +99,7 @@ export default function Relatorio() {
       alert("Relatório gerado com sucesso!");
     } catch (error) {
       console.error("Erro ao gerar relatório:", error);
-      alert("Erro ao gerar relatório");
+      alert(`O relatório não foi gerado. ${mensagemDeErro(error)}`);
     } finally {
       setLoading(false);
     }

@@ -1,4 +1,4 @@
-export type Role = 'USUARIO' | 'GESTOR' | 'USUARIO' | 'GESTOR';
+export type Role = 'ALUNO' | 'GESTOR';
 
 export interface User {
     id: string;
@@ -12,7 +12,7 @@ export interface DadosUsuario {
     id: number;
     nome: string;
     email: string;
-    role: "USUARIO" | "GESTOR";
+    role: Role;
 }
 
 export type UserData = DadosUsuario;

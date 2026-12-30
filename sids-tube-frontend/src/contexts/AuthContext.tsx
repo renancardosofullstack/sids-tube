@@ -67,7 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         isAuthenticated: !!user,
         isGestor: user?.role === "GESTOR",
-        isUsuario: user?.role === "USUARIO",
+        isUsuario: user?.role === "ALUNO",
       }}
     >
       {children}

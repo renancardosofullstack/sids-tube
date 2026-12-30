@@ -5,10 +5,16 @@ import com.serratec.alterdata.gitvideos.dto.VideoResponseDTO;
 import com.serratec.alterdata.gitvideos.enums.Role;
 import com.serratec.alterdata.gitvideos.model.Usuario;
 import com.serratec.alterdata.gitvideos.model.Video;
+import com.serratec.alterdata.gitvideos.repository.ComentarioRepository;
+import com.serratec.alterdata.gitvideos.repository.CurtidaRepository;
+import com.serratec.alterdata.gitvideos.repository.VisualizacaoRepository;
 import com.serratec.alterdata.gitvideos.repository.UsuarioRepository;
 import com.serratec.alterdata.gitvideos.repository.VideoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -22,6 +28,15 @@ public class VideoService {
     private UsuarioRepository usuarioRepository;
 
     @Autowired
+    private ComentarioRepository comentarioRepository;
+
+    @Autowired
+    private CurtidaRepository curtidaRepository;
+
+    @Autowired
+    private VisualizacaoRepository visualizacaoRepository;
+
+    @Autowired
     private EmailService emailService;
 
     public List<VideoResponseDTO> listarTodos() {
@@ -29,6 +44,12 @@ public class VideoService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    public VideoResponseDTO buscarPorId(Long id) {
+        return videoRepository.findById(id)
+                .map(this::toResponse)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vídeo não encontrado"));
     }
 
     public VideoResponseDTO criar(VideoRequestDTO dto) {
@@ -58,16 +79,22 @@ public class VideoService {
 
     public VideoResponseDTO atualizar(Long id, VideoRequestDTO dto) {
         Video video = videoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Vídeo não encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vídeo não encontrado"));
 
         aplicarDTO(video, dto);
         return toResponse(videoRepository.save(video));
     }
 
+    @Transactional
     public void deletar(Long id) {
         if (!videoRepository.existsById(id)) {
-            throw new RuntimeException("Vídeo não encontrado");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Vídeo não encontrado");
         }
+
+        // Sem isto o banco recusa excluir vídeos que já têm interações
+        comentarioRepository.deleteByVideoId(id);
+        curtidaRepository.deleteByVideoId(id);
+        visualizacaoRepository.deleteByVideoId(id);
 
         videoRepository.deleteById(id);
     }

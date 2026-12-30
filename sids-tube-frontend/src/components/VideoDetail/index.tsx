@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, Heart, Calendar } from "lucide-react";
-import { Video } from "../../../types";
+import { Video } from "../../types";
+import { getYoutubeId } from "../../services/youtube";
 import * as styles from "./styles";
 import { useAuth } from "../../contexts/AuthContext";
 import ComentarioForm from "../ComentarioForm";
@@ -23,14 +24,11 @@ const VideoDetail: React.FC<VideoDetailProps> = ({
   isLiked,
   onToggleLike,
 }) => {
-  const { user } = useAuth();
+  const { user, isGestor } = useAuth();
 
   const [comentarios, setComentarios] = useState<ComentarioResponseDto[]>([]);
   const [carregandoComentarios, setCarregandoComentarios] = useState(true);
   const [likeCount, setLikeCount] = useState<number>(video.curtidas ?? 0);
-
-  const userRole = localStorage.getItem("userRole");
-  const isGestor = userRole === "GESTOR";
 
   const carregarComentarios = async () => {
     setCarregandoComentarios(true);
@@ -78,15 +76,8 @@ const VideoDetail: React.FC<VideoDetailProps> = ({
   }, [video.id, video.curtidas]);
 
   const getEmbedUrl = (url?: string) => {
-    if (!url) return null;
-
-    const match = url.match(
-      /(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
-    );
-
-    return match
-      ? `https://www.youtube.com/embed/${match[1]}`
-      : null;
+    const id = getYoutubeId(url);
+    return id ? `https://www.youtube.com/embed/${id}` : null;
   };
 
   const embedUrl = getEmbedUrl(video.urlVideo);
@@ -117,7 +108,7 @@ const VideoDetail: React.FC<VideoDetailProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Abrir no YouTube
+                  Abrir vídeo
                 </a>
               </div>
             )}
@@ -152,7 +143,7 @@ const VideoDetail: React.FC<VideoDetailProps> = ({
               />
               <span>
                 {likeCount}{" "}
-                {likeCount === 1 ? "Curtir" : "Curtidas"}
+                {likeCount === 1 ? "Curtida" : "Curtidas"}
               </span>
             </button>
           </div>

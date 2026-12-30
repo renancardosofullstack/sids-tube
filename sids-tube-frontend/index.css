@@ -1,22 +1,28 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-gray-200, currentcolor);
+  }
 
-body,
-button,
-input,
-select,
-textarea {
-  font-family: 'Inter', Arial, Helvetica, sans-serif;
-  font-size: 18px;
-  line-height: 1.5;
+  body,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
+    /* rem, para que o ajuste de fonte do menu também valha aqui */
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
 html.dark {

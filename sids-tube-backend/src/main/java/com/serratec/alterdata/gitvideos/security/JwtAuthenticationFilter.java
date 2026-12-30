@@ -8,6 +8,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -26,9 +27,17 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
 
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
+    private final LimitadorTentativas limitador;
+
+    // Por e-mail e IP; o limite geral por e-mail é maior para que terceiros
+    // não consigam bloquear facilmente o dono da conta
+    private static final int LIMITE_POR_IP = 10;
+    private static final int LIMITE_POR_EMAIL = 100;
 
     public JwtAuthenticationFilter(AuthenticationManager authenticationManager,
-                                   JwtUtil jwtUtil) {
+                                   JwtUtil jwtUtil,
+                                   LimitadorTentativas limitador) {
+        this.limitador = limitador;
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
 
@@ -48,6 +57,14 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
             LoginRequestDTO login = new ObjectMapper()
                     .readValue(request.getInputStream(), LoginRequestDTO.class);
 
+            String porIp = LimitadorTentativas.chave("login", login.email(), request.getRemoteAddr());
+            String porEmail = LimitadorTentativas.chave("login", login.email(), null);
+
+            if (limitador.bloqueado(porIp, LIMITE_POR_IP)
+                    || limitador.bloqueado(porEmail, LIMITE_POR_EMAIL)) {
+                throw new LockedException("Muitas tentativas");
+            }
+
             // Cria token de autenticação
             UsernamePasswordAuthenticationToken authToken =
                     new UsernamePasswordAuthenticationToken(
@@ -56,7 +73,15 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
                     );
 
             // Delegado ao AuthenticationManager
-            return authenticationManager.authenticate(authToken);
+            try {
+                Authentication autenticado = authenticationManager.authenticate(authToken);
+                limitador.limpar(porIp);
+                return autenticado;
+            } catch (AuthenticationException e) {
+                limitador.registrar(porIp);
+                limitador.registrar(porEmail);
+                throw e;
+            }
 
         } catch (IOException e) {
             throw new RuntimeException("Erro ao ler credenciais login", e);
@@ -100,11 +125,20 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
                                               AuthenticationException failed)
             throws IOException, ServletException {
 
+        response.setContentType("application/json;charset=UTF-8");
+
+        if (failed instanceof LockedException) {
+            response.setStatus(429);
+            response.getWriter().write(
+                    "{\"error\":\"Muitas tentativas. Aguarde 15 minutos e tente de novo.\"}"
+            );
+            return;
+        }
+
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.setContentType("application/json");
 
         response.getWriter().write(
-                "{\"error\":\"Usuário ou senha inválidos\"}"
+                "{\"error\":\"E-mail ou senha incorretos\"}"
         );
     }
 }

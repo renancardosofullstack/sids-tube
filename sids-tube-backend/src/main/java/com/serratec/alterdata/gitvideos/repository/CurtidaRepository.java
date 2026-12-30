@@ -16,6 +16,8 @@ public interface CurtidaRepository extends JpaRepository<Curtida, Long> {
     Optional<Curtida> findByUsuarioAndVideo(Usuario usuario, Video video);
     Long countByVideoId(Long videoId);
 
+    void deleteByVideoId(Long videoId);
+
     @Query("SELECT c.video.id FROM Curtida c WHERE c.usuario.id = :usuarioId")
     List<Long> findVideoIdsByUsuarioId(@Param("usuarioId") Long usuarioId);
 

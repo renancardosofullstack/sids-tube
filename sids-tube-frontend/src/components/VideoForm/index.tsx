@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import * as styles from "./styles";
+import { mensagemDeErro } from "../../services/api/erros";
 
 export interface CriarVideoDTO {
     titulo: string;
@@ -52,9 +53,8 @@ export default function VideoForm({ onSubmit, onCancel }: Props) {
         try {
             setCarregando(true);
             await onSubmit(dto);
-        } catch (err: any) {
-            const msg = err?.response?.data?.message || err?.message || "Erro desconhecido";
-            setErro(`Falha ao criar vídeo: ${msg}`);
+        } catch (err) {
+            setErro(`O vídeo não foi salvo. ${mensagemDeErro(err)}`);
         } finally {
             setCarregando(false);
         }

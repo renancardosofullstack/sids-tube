@@ -12,6 +12,8 @@ import com.serratec.alterdata.gitvideos.repository.VideoRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -28,13 +30,13 @@ public class CurtidaService {
     @Autowired
     private VideoRepository videoRepository;
 
-    public boolean curtir(CurtidaRequestDto curtidaDto) {
+    public boolean curtir(CurtidaRequestDto curtidaDto, Long usuarioId) {
 
-        Usuario usuario = usuarioRepository.findById(curtidaDto.getUsuarioId())
+        Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
 
         Video video = videoRepository.findById(curtidaDto.getVideoId())
-                .orElseThrow(() -> new RuntimeException("Vídeo não encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vídeo não encontrado"));
 
         var existente = curtidaRepository.findByUsuarioAndVideo(usuario, video);
 
@@ -49,6 +51,10 @@ public class CurtidaService {
 
         curtidaRepository.save(nova);
         return true;
+    }
+
+    public Long contarPorVideo(Long videoId) {
+        return curtidaRepository.countByVideoId(videoId);
     }
 
     public List<CurtidaResponseDto> listarTodas() {

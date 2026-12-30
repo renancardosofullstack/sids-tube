@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Lock, PlayCircle, LogIn } from "lucide-react";
 
 import api from "../../services/api/api";
+import { mensagemDeErro } from "../../services/api/erros";
+import { getThumbnail } from "../../services/youtube";
 
 interface VideoType {
   id: number;
@@ -19,8 +21,16 @@ export default function PublicVideosPage() {
 
   const [videos, setVideos] = useState<VideoType[]>([]);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [demorando, setDemorando] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
+    setLoading(true);
+    setErro(null);
+    // O servidor gratuito hiberna e pode levar cerca de um minuto para acordar
+    const aviso = setTimeout(() => setDemorando(true), 4000);
+
     api
       .get("/videos")
       .then((response) => {
@@ -29,10 +39,16 @@ export default function PublicVideosPage() {
       })
       .catch((error) => {
         console.error("Erro ao carregar vídeos públicos:", error);
-        setVideos([]);
+        setErro(mensagemDeErro(error));
       })
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => {
+        clearTimeout(aviso);
+        setDemorando(false);
+        setLoading(false);
+      });
+
+    return () => clearTimeout(aviso);
+  }, [tentativa]);
 
   const handleBlockedAction = () => {
     navigate("/login");
@@ -72,7 +88,28 @@ export default function PublicVideosPage() {
 
         {loading ? (
           <div className="flex flex-1 items-center justify-center">
-            <p className="text-emerald-100">Carregando vídeos...</p>
+            <p className="text-center text-emerald-100" role="status">
+              {demorando
+                ? "O Sid está acordando o servidor. Isso pode levar até um minuto..."
+                : "Carregando vídeos..."}
+            </p>
+          </div>
+        ) : erro ? (
+          <div className="flex flex-1 items-center justify-center rounded-3xl border border-emerald-700/40 bg-white/10 p-8 text-center">
+            <div role="alert">
+              <p className="text-5xl">🦥</p>
+              <h2 className="mt-4 text-2xl font-black">Não foi possível carregar os vídeos</h2>
+              <p className="mt-2 text-emerald-100">
+                {erro}
+              </p>
+              <button
+                type="button"
+                onClick={() => setTentativa((n) => n + 1)}
+                className="mt-5 rounded-2xl bg-emerald-500 px-5 py-3 font-bold text-emerald-950 transition hover:bg-emerald-400"
+              >
+                Tentar novamente
+              </button>
+            </div>
           </div>
         ) : videos.length === 0 ? (
           <div className="flex flex-1 items-center justify-center rounded-3xl border border-emerald-700/40 bg-white/10 p-8 text-center">
@@ -86,7 +123,10 @@ export default function PublicVideosPage() {
           </div>
         ) : (
           <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {videos.map((video) => (
+            {videos.map((video) => {
+              const thumbnail = getThumbnail(video.urlVideo, video.urlThumbnail);
+
+              return (
               <article
                 key={video.id}
                 className="overflow-hidden rounded-3xl border border-emerald-700/40 bg-white/10 shadow-xl backdrop-blur transition hover:-translate-y-1 hover:bg-white/15"
@@ -96,10 +136,11 @@ export default function PublicVideosPage() {
                   onClick={handleBlockedAction}
                   className="group relative block aspect-video w-full overflow-hidden bg-emerald-950 text-left"
                 >
-                  {video.urlThumbnail ? (
+                  {thumbnail ? (
                     <img
-                      src={video.urlThumbnail}
+                      src={thumbnail}
                       alt={video.titulo}
+                      loading="lazy"
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     />
                   ) : (
@@ -145,7 +186,8 @@ export default function PublicVideosPage() {
                   </button>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </section>
         )}
       </section>

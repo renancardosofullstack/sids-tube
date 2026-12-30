@@ -13,6 +13,9 @@ public interface ComentarioRepository extends JpaRepository<Comentario, Long> {
     
     List<Comentario> findByPublicoFalse();
 
+    void deleteByVideoId(Long videoId);
+
+
     List<Comentario> findByVideoId(Long videoId); 
 
     List<Comentario> findByUsuarioId(Long usuarioId);

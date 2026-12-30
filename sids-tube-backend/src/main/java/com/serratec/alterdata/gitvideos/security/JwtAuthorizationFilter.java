@@ -8,6 +8,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -52,15 +53,14 @@ public class JwtAuthorizationFilter extends OncePerRequestFilter {
 
             String username = jwtUtil.getUsernameFromToken(token);
 
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
-            // 🔥 LOGS PARA DEBUG – ESSENCIAIS PARA O 403
-            System.out.println("==============================================");
-            System.out.println("[JWT] Usuário autenticado   : " + username);
-            System.out.println("[JWT] Autoridades do usuário: " + userDetails.getAuthorities());
-            System.out.println("[JWT] Rota acessada         : " + path);
-            System.out.println("[JWT] Método HTTP           : " + request.getMethod());
-            System.out.println("==============================================");
+            UserDetails userDetails;
+            try {
+                userDetails = userDetailsService.loadUserByUsername(username);
+            } catch (UsernameNotFoundException e) {
+                // Conta excluída: segue sem autenticação
+                chain.doFilter(request, response);
+                return;
+            }
 
             UsernamePasswordAuthenticationToken auth =
                     new UsernamePasswordAuthenticationToken(

@@ -247,6 +247,26 @@ server.port=8001
 app.backend.url=http://localhost:8001
 ```
 
+### Variáveis de ambiente em produção
+
+| Variável | Para que serve |
+| --- | --- |
+| `JWT_SECRET` | Chave que assina os logins. Use um texto aleatório com pelo menos 32 caracteres. Sem ela, é criada uma chave temporária e os logins expiram a cada reinício. |
+| `ADMIN_EMAIL` | E-mail do gestor inicial, criado se ainda não existir. |
+| `ADMIN_PASSWORD` | Senha do gestor inicial (mínimo de 8 caracteres). Também libera a conta de gestor das versões antigas, que fica bloqueada se ainda usar a senha padrão. |
+
+Nunca coloque esses valores no código ou no Git.
+
+### Testes
+
+```bash
+./mvnw test
+```
+
+Os testes usam um banco em memória e não precisam do PostgreSQL.
+
+### E-mails
+
 Para configurar o envio de e-mails, use variáveis de ambiente ou configure localmente:
 
 ```properties

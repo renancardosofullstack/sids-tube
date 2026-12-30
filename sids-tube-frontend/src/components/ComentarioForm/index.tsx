@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import comentarioService from "../../services/api/comentarios";
+import { mensagemDeErro } from "../../services/api/erros";
 
 interface Props {
     videoId: number;
@@ -31,9 +32,9 @@ export default function ComentarioForm({ videoId, usuarioId, onComentarioAdicion
 
             setTexto("");
             onComentarioAdicionado();
-        } catch (err: any) {
+        } catch (err) {
             console.error("Erro ao criar comentário:", err);
-            setErro(err?.response?.data?.message || "Erro ao enviar comentário");
+            setErro(`O comentário não foi enviado. ${mensagemDeErro(err)}`);
         } finally {
             setEnviando(false);
         }

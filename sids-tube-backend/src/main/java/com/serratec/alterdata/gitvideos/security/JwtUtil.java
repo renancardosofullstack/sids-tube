@@ -1,6 +1,7 @@
 package com.serratec.alterdata.gitvideos.security;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
@@ -10,17 +11,38 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 public class JwtUtil {
 
-    // 👉 Chave secreta com tamanho mínimo de 32 caracteres
-    private static final String SECRET_KEY = "uma_chave_muito_grande_e_segura_1234567890";
+    private static final Logger log = LoggerFactory.getLogger(JwtUtil.class);
+    private static final int TAMANHO_MINIMO = 32;
 
-    // Cria chave HS256 baseada no SECRET
+    private final Key signingKey;
+
+    // A chave vem da variável de ambiente JWT_SECRET e nunca deve ficar no código.
+    public JwtUtil(@Value("${app.jwt.secret:}") String secret) {
+        if (secret == null || secret.isBlank()) {
+            log.warn("JWT_SECRET não definida: usando uma chave temporária. "
+                    + "Todos os logins expiram quando o servidor reinicia.");
+            this.signingKey = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+            return;
+        }
+
+        byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length < TAMANHO_MINIMO) {
+            throw new IllegalStateException(
+                    "JWT_SECRET precisa ter pelo menos " + TAMANHO_MINIMO + " caracteres");
+        }
+        this.signingKey = Keys.hmacShaKeyFor(bytes);
+    }
+
     private Key getSigningKey() {
-        return Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+        return signingKey;
     }
 
     // Gera token usando apenas o e-mail
