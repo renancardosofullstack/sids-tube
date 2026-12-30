@@ -219,6 +219,16 @@ class SegurancaTests {
     }
 
     @Test
+    void descricaoLongaESalvaEExcessoTemMensagemClara() throws Exception {
+        String video = "{\"titulo\":\"x\",\"urlVideo\":\"https://youtu.be/abcdefghijk\",\"descricao\":\"%s\"}";
+        enviar(post("/videos"), gestor, video.formatted("a".repeat(5000)))
+                .andExpect(status().isCreated());
+        enviar(post("/videos"), gestor, video.formatted("a".repeat(5001)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A descrição pode ter até 5000 caracteres."));
+    }
+
+    @Test
     void linkDeVideoPerigosoERecusado() throws Exception {
         enviar(post("/videos"), gestor, "{\"titulo\":\"x\",\"urlVideo\":\"javascript:alert(1)\"}")
                 .andExpect(status().isBadRequest());
