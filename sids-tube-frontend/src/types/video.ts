@@ -19,6 +19,7 @@ export interface Video {
     categoria: string;
     urlVideo: string;
     urlThumbnail?: string;
+    thumbnail?: string;
     dataEnvio: number;
 
     curtidas?: number; 
@@ -44,12 +45,3 @@ export interface CriarVideoDTO {
     notificacaoHabilitada?: boolean;
 }
 
-export const CATEGORIES = [
-    "Desenvolvimento Web",
-  "Frontend",
-  "Backend",
-  "DevOps",
-  "HTLML/CSS",
-  "Segurança",
-  "Outros",
-];

@@ -2,6 +2,9 @@ package com.serratec.alterdata.gitvideos.controller;
 
 import com.serratec.alterdata.gitvideos.model.Visualizacao;
 import com.serratec.alterdata.gitvideos.service.VisualizacaoService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.serratec.alterdata.gitvideos.security.UserDetailsImpl;
+import com.serratec.alterdata.gitvideos.security.UsuarioLogado;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -42,8 +45,12 @@ public class VisualizacaoController {
             @PathVariable Long usuarioId,
 
             @Parameter(description = "ID do vídeo", example = "10")
-            @PathVariable Long videoId
+            @PathVariable Long videoId,
+
+            @AuthenticationPrincipal UserDetailsImpl logado
     ) {
+        UsuarioLogado.exigirDonoOuGestor(logado, usuarioId);
+
         boolean sucesso = visualizacaoService.registrarVisualizacao(usuarioId, videoId);
 
         if (sucesso) {
@@ -122,15 +129,13 @@ public class VisualizacaoController {
  @GetMapping("/usuario/{usuarioId}")
  public ResponseEntity<List<Visualizacao>> listarPorUsuario(
          @Parameter(description = "ID do usuário", example = "8")
-         @PathVariable Long usuarioId) {
+         @PathVariable Long usuarioId,
 
-     List<Visualizacao> visualizacoes = visualizacaoService.listarPorUsuario(usuarioId);
+         @AuthenticationPrincipal UserDetailsImpl logado) {
 
-     if (visualizacoes.isEmpty()) {
-         return ResponseEntity.notFound().build(); // Caso o usuário não tenha visualizações
-     }
+     UsuarioLogado.exigirDonoOuGestor(logado, usuarioId);
 
-     return ResponseEntity.ok(visualizacoes);
+     return ResponseEntity.ok(visualizacaoService.listarPorUsuario(usuarioId));
  }
 
 }

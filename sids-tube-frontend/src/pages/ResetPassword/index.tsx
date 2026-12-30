@@ -81,7 +81,7 @@ export default function ResetPassword() {
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
             required
-            minLength={6}
+            minLength={8}
             className={styles.input}
           />
 
@@ -91,7 +91,7 @@ export default function ResetPassword() {
             value={confirmacao}
             onChange={(e) => setConfirmacao(e.target.value)}
             required
-            minLength={6}
+            minLength={8}
             className={styles.input}
           />
 

@@ -1,65 +1,61 @@
-window.addEventListener("load", () => {
-  const btn = document.getElementById("accessibility-btn");
-  const menu = document.getElementById("accessibility-menu");
+const CHAVE = "acessibilidade";
+const raiz = document.documentElement;
 
-  if (!btn || !menu) return;
-
-
-  btn.addEventListener("click", () => {
-    menu.classList.toggle("hidden");
-  });
-
-
-  const toggleDarkBtn = document.getElementById("toggle-dark");
-  if (toggleDarkBtn) {
-    toggleDarkBtn.addEventListener("click", () => {
-      document.documentElement.classList.toggle("dark");
-    });
+const ler = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE)) || {};
+  } catch {
+    return {};
   }
+};
 
-  const toggleThemeBtn = document.getElementById("toggle-theme");
-  if (toggleThemeBtn) {
-    toggleThemeBtn.addEventListener("click", () => {
-      document.documentElement.classList.toggle("custom-scrollbar");
-    });
+const salvar = (mudanca) => {
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify({ ...ler(), ...mudanca }));
+  } catch {
+    // Sem armazenamento disponível: a preferência vale só nesta visita
   }
+};
 
-  const toggleContrastBtn = document.getElementById("toggle-contrast");
-  if (toggleContrastBtn) {
-    toggleContrastBtn.addEventListener("click", () => {
-      document.documentElement.classList.toggle("contrast");
-    });
-  }
+const btn = document.getElementById("accessibility-btn");
+const menu = document.getElementById("accessibility-menu");
 
+const mostrarMenu = (aberto) => {
+  menu.classList.toggle("hidden", !aberto);
+  btn.setAttribute("aria-expanded", String(aberto));
+};
 
-  let size = 100;
-  const increaseBtn = document.getElementById("increase-font");
-  if (increaseBtn) {
-    increaseBtn.addEventListener("click", () => {
-      size = Math.min(size + 10, 200);
-      document.documentElement.style.fontSize = size + "%";
-    });
-  }
+btn.addEventListener("click", () => mostrarMenu(menu.classList.contains("hidden")));
 
-  const decreaseBtn = document.getElementById("decrease-font");
-  if (decreaseBtn) {
-    decreaseBtn.addEventListener("click", () => {
-      size = Math.max(size - 10, 60);
-      document.documentElement.style.fontSize = size + "%";
-    });
-  }
-
-
-  const librasBtn = document.getElementById("activate-libras");
-  if (librasBtn) {
-    const observer = new MutationObserver(() => {
-      const vlibrasBtn = document.querySelector('.vw-access-button');
-      if (vlibrasBtn) {
-        librasBtn.addEventListener("click", () => vlibrasBtn.click());
-        observer.disconnect();
-      }
-    });
-
-    observer.observe(document.body, { childList: true, subtree: true });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !menu.classList.contains("hidden")) {
+    mostrarMenu(false);
+    btn.focus();
   }
 });
+
+const opcoes = {
+  "toggle-dark": "dark",
+  "toggle-theme": "custom-scrollbar",
+  "toggle-contrast": "contrast",
+};
+
+for (const [id, classe] of Object.entries(opcoes)) {
+  const opcao = document.getElementById(id);
+  opcao.setAttribute("aria-pressed", String(raiz.classList.contains(classe)));
+  opcao.addEventListener("click", () => {
+    const ativo = raiz.classList.toggle(classe);
+    opcao.setAttribute("aria-pressed", String(ativo));
+    salvar({ [classe]: ativo });
+  });
+}
+
+const mudarFonte = (delta) => {
+  const atual = parseInt(raiz.style.fontSize, 10) || 100;
+  const fonte = Math.min(200, Math.max(60, atual + delta));
+  raiz.style.fontSize = fonte + "%";
+  salvar({ fonte });
+};
+
+document.getElementById("increase-font").addEventListener("click", () => mudarFonte(10));
+document.getElementById("decrease-font").addEventListener("click", () => mudarFonte(-10));

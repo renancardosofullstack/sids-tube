@@ -3,6 +3,9 @@ package com.serratec.alterdata.gitvideos.controller;
 import com.serratec.alterdata.gitvideos.dto.CurtidaRequestDto;
 import com.serratec.alterdata.gitvideos.dto.CurtidaResponseDto;
 import com.serratec.alterdata.gitvideos.service.CurtidaService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.serratec.alterdata.gitvideos.security.UserDetailsImpl;
+import com.serratec.alterdata.gitvideos.security.UsuarioLogado;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +19,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/curtidas")
-@CrossOrigin(origins = "*")
 @Tag(name = "Curtidas", description = "Endpoints para gerenciar curtidas de vídeos")
 public class CurtidaController {
 
@@ -37,8 +39,11 @@ public class CurtidaController {
         @ApiResponse(responseCode = "404", description = "Usuário ou vídeo não encontrado")
     })
     @PostMapping
-    public ResponseEntity<Void> curtir(@RequestBody CurtidaRequestDto curtidaDto) {
-        boolean curtiu = curtidaService.curtir(curtidaDto);
+    public ResponseEntity<Void> curtir(
+            @RequestBody CurtidaRequestDto curtidaDto,
+            @AuthenticationPrincipal UserDetailsImpl logado
+    ) {
+        boolean curtiu = curtidaService.curtir(curtidaDto, logado.getId());
         return curtiu
                 ? ResponseEntity.status(HttpStatus.CREATED).build()
                 : ResponseEntity.noContent().build();
@@ -55,12 +60,22 @@ public class CurtidaController {
         return ResponseEntity.ok(curtidas);
     }
 
+    @Operation(summary = "Contar curtidas de um vídeo")
+    @GetMapping("/video/{videoId}/count")
+    public ResponseEntity<Long> contarPorVideo(@PathVariable Long videoId) {
+        return ResponseEntity.ok(curtidaService.contarPorVideo(videoId));
+    }
+
     @Operation(summary = "Listar IDs de vídeos curtidos por um usuário específico")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Lista de IDs retornada")
     })
     @GetMapping("/usuario/{usuarioId}")
-    public ResponseEntity<List<Long>> listarVideosCurtidosPorUsuario(@PathVariable Long usuarioId) {
+    public ResponseEntity<List<Long>> listarVideosCurtidosPorUsuario(
+            @PathVariable Long usuarioId,
+            @AuthenticationPrincipal UserDetailsImpl logado
+    ) {
+        UsuarioLogado.exigirDonoOuGestor(logado, usuarioId);
         return ResponseEntity.ok(curtidaService.listarVideosCurtidosPorUsuario(usuarioId));
     }
 }

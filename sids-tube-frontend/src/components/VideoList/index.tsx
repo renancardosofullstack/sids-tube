@@ -1,8 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { Video, CATEGORIES } from '../../types';
+import { Video } from '../../types';
 import { Search, Trash2, Calendar, Tag, Play } from 'lucide-react';
 import * as styles from './styles';
 import { useAuth } from '../../contexts/AuthContext';
+import { getThumbnail } from '../../services/youtube';
 import { DeleteConfirmModal } from '../ConfirmaDelete';
 
 interface VideoListProps {
@@ -20,11 +21,19 @@ export const VideoList: React.FC<VideoListProps> = ({
     title = "Catálogo de videos",
     emptyMessage = "Nenhum vídeo encontrado."
 }) => {
+    const { isGestor } = useAuth();
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [videoToDelete, setVideoToDelete] = useState<Video | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+
+    // A categoria é texto livre no cadastro, então o filtro usa as que existem
+    const categories = useMemo(
+        () => [...new Set<string>(videos.map(v => v.categoria || v.category).filter(Boolean))]
+            .sort((a, b) => a.localeCompare(b, 'pt-BR')),
+        [videos]
+    );
 
     const filteredVideos = useMemo(() => {
         return videos.filter(video => {
@@ -45,26 +54,6 @@ export const VideoList: React.FC<VideoListProps> = ({
             year: 'numeric'
         });
     };
-
-    const getYoutubeThumbnail = (url: string | undefined): string | null => {
-        if (!url) return null;
-        try {
-            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-            const match = url.match(regExp);
-            if (match && match[2].length === 11) {
-                return `https://img.youtube.com/vi/${match[2]}/hqdefault.jpg`;
-            }
-        } catch (e) {
-            return null;
-        }
-        return null;
-    };
-
-    const getVideoUrl = (video: Video) => video.urlVideo || video.url;
-    const getVideoTitle = (video: Video) => video.titulo || video.title || '';
-    const getVideoDescription = (video: Video) => video.descricao || video.description || '';
-    const getVideoCategory = (video: Video) => video.categoria || video.category || '';
-    const getVideoDate = (video: Video) => video.dataEnvio || video.createdAt || 0;
 
     const handleDeleteClick = (video: Video) => {
         setVideoToDelete(video);
@@ -118,7 +107,7 @@ export const VideoList: React.FC<VideoListProps> = ({
                         >
                             Todos
                         </button>
-                        {CATEGORIES.map(cat => (
+                        {categories.map(cat => (
                             <button
                                 key={cat}
                                 onClick={() => setSelectedCategory(cat)}
@@ -148,10 +137,11 @@ export const VideoList: React.FC<VideoListProps> = ({
                             onClick={() => onVideoClick(video)}
                         >
                             <div className={styles.thumbnailWrapper}>
-                                {getYoutubeThumbnail(video.url) ? (
+                                {getThumbnail(video.url, video.thumbnail) ? (
                                     <img
-                                        src={getYoutubeThumbnail(video.url)!}
+                                        src={getThumbnail(video.url, video.thumbnail)!}
                                         alt={video.title}
+                                        loading="lazy"
                                         className="w-full h-full object-cover"
                                     />
                                 ) : null}
@@ -183,25 +173,18 @@ export const VideoList: React.FC<VideoListProps> = ({
                                         <Calendar size={14} />
                                         {formatDate(video.createdAt)}
                                     </div>
-                                    {(() => {
-                                        try {
-                                            const { isGestor } = useAuth();
-                                            return isGestor ? (
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleDeleteClick(video);
-                                                    }}
-                                                    className={styles.deleteButton}
-                                                    title="Excluir video"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
-                                            ) : null;
-                                        } catch (e) {
-                                            return null;
-                                        }
-                                    })()}
+                                    {isGestor && (
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleDeleteClick(video);
+                                            }}
+                                            className={styles.deleteButton}
+                                            aria-label={`Excluir vídeo ${video.title}`}
+                                        >
+                                            <Trash2 size={16} />
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>

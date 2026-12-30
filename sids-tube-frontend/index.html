@@ -4,31 +4,39 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>Sid's Tube</title>
+    <title>Sid's Tube | Vídeos educacionais de tecnologia</title>
+    <meta
+      name="description"
+      content="Sid's Tube é uma plataforma de vídeos educacionais: explore o catálogo, assista, curta e comente."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sid's Tube" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Sid's Tube | Vídeos educacionais de tecnologia" />
+    <meta
+      property="og:description"
+      content="Explore o catálogo de vídeos educacionais, assista, curta e comente."
+    />
+    <meta name="theme-color" content="#022c22" />
 
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="shortcut icon" href="/favicon.ico" />
 
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap"
       rel="stylesheet"
     />
 
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Aplica as preferências salvas antes da primeira pintura -->
     <script>
-      tailwind.config = {
-        darkMode: "class",
-      };
+      try {
+        const p = JSON.parse(localStorage.getItem("acessibilidade")) || {};
+        const raiz = document.documentElement;
+        ["dark", "contrast", "custom-scrollbar"].forEach((c) => raiz.classList.toggle(c, p[c] === true));
+        if (p.fonte >= 60 && p.fonte <= 200) raiz.style.fontSize = p.fonte + "%";
+      } catch {}
     </script>
-
-    <style>
-      body {
-        font-family: "Inter", sans-serif;
-      }
-    </style>
-
-    <link rel="stylesheet" href="/index.css" />
   </head>
 
   <body class="bg-white text-black dark:bg-gray-900 dark:text-white">
@@ -38,7 +46,7 @@
       id="accessibility-btn"
       class="access-btn"
       aria-label="Abrir opções de acessibilidade"
-      aria-haspopup="true"
+      aria-expanded="false"
       aria-controls="accessibility-menu"
     >
       A+
@@ -47,7 +55,7 @@
     <div
       id="accessibility-menu"
       class="access-menu hidden"
-      role="menu"
+      role="group"
       aria-label="Menu de acessibilidade"
     >
       <button id="toggle-dark" aria-label="Ativar ou desativar modo escuro">

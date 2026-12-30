@@ -1,17 +1,26 @@
 package com.serratec.alterdata.gitvideos.service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.HtmlUtils;
 
 import com.serratec.alterdata.gitvideos.model.PasswordResetToken;
 import com.serratec.alterdata.gitvideos.model.Usuario;
 import com.serratec.alterdata.gitvideos.repository.PasswordResetTokenRepository;
 import com.serratec.alterdata.gitvideos.repository.UsuarioRepository;
+import com.serratec.alterdata.gitvideos.security.RegraSenha;
 
 @Service
 public class PasswordResetService {
@@ -36,16 +45,23 @@ public class PasswordResetService {
     // ============================================================
     // 1️⃣ Gerar token e enviar por email
     // ============================================================
-    public String criarToken(String email) {
+    @Transactional
+    public void criarToken(String email) {
 
-        Usuario usuario = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+        Usuario usuario = usuarioRepository.findByEmail(email).orElse(null);
+        if (usuario == null) {
+            return;
+        }
 
+        // Só o link mais recente continua valendo
+        tokenRepository.deleteByUsuario(usuario);
+
+        // O banco guarda só o hash: quem ler a tabela não consegue usar o link
         String token = UUID.randomUUID().toString();
 
         PasswordResetToken entity = new PasswordResetToken();
         entity.setUsuario(usuario);
-        entity.setToken(token);
+        entity.setToken(hash(token));
         entity.setExpiracao(LocalDateTime.now().plusHours(1));
 
         tokenRepository.save(entity);
@@ -78,30 +94,37 @@ public class PasswordResetService {
                 <br>
                 <p> Este link expira em 1 hora.</p>
                 <p>Se você não fez essa solicitação, ignore este email.</p>
-                """.formatted(usuario.getNome(), link);
+                """.formatted(HtmlUtils.htmlEscape(String.valueOf(usuario.getNome())), link);
 
         emailService.enviarEmail(
                 usuario.getEmail(),
                 "Recuperação de senha - GitVideos",
                 html
         );
+    }
 
-        System.out.println("Email enviado para: " + usuario.getEmail());
-        System.out.println("Link de reset: " + link);
-
-        return token;
+    private static String hash(String token) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     // ============================================================
     // 2️⃣ Resetar senha
     // ============================================================
+    @Transactional
     public void resetarSenha(String token, String novaSenha) {
 
-        PasswordResetToken entity = tokenRepository.findByToken(token)
-                .orElseThrow(() -> new RuntimeException("Token inválido"));
+        RegraSenha.validar(novaSenha);
+
+        PasswordResetToken entity = tokenRepository.findByToken(hash(String.valueOf(token)))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token inválido ou expirado"));
 
         if (entity.expirado()) {
-            throw new RuntimeException("Token expirado");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token inválido ou expirado");
         }
 
         Usuario usuario = entity.getUsuario();
@@ -109,8 +132,6 @@ public class PasswordResetService {
         usuario.setSenhaHash(passwordEncoder.encode(novaSenha));
         usuarioRepository.save(usuario);
 
-        tokenRepository.delete(entity);
-
-        System.out.println("Senha redefinida para: " + usuario.getEmail());
+        tokenRepository.deleteByUsuario(usuario);
     }
 }

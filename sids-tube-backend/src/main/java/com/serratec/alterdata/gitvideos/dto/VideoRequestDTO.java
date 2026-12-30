@@ -1,6 +1,7 @@
 package com.serratec.alterdata.gitvideos.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -33,12 +34,14 @@ public class VideoRequestDTO {
         example = "https://www.youtube.com/watch?v=abc123",
         required = true
     )
+    @Pattern(regexp = "(?i)https?://.+", message = "Use um link http ou https")
     private String urlVideo;
 
     @Schema(
         description = "URL da imagem de thumbnail do vídeo",
         example = "https://img.youtube.com/vi/abc123/hqdefault.jpg"
     )
+    @Pattern(regexp = "(?i)(https?://.+)?", message = "Use um link http ou https")
     private String urlThumbnail;
 
     @Schema(

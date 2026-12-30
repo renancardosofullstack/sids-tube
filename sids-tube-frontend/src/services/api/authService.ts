@@ -1,13 +1,8 @@
 import api from "./api";
 
-export interface DadosUsuario {
-    id: number;
-    nome: string;
-    email: string;
-    role: "USUARIO" | "GESTOR";
-}
+import type { DadosUsuario, UserData } from "../../types/user";
 
-export type UserData = DadosUsuario;
+export type { DadosUsuario, UserData };
 
 class AuthService {
     async me(): Promise<DadosUsuario | null> {

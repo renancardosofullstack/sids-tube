@@ -3,11 +3,14 @@ package com.serratec.alterdata.gitvideos.config;
 import com.serratec.alterdata.gitvideos.security.JwtAuthenticationFilter;
 import com.serratec.alterdata.gitvideos.security.JwtAuthorizationFilter;
 import com.serratec.alterdata.gitvideos.security.JwtUtil;
+import com.serratec.alterdata.gitvideos.security.LimitadorTentativas;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -22,15 +25,22 @@ import java.util.Arrays;
 import java.util.List;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
+    private final LimitadorTentativas limitador;
+    private final String frontendUrl;
 
     public SecurityConfig(
             JwtUtil jwtUtil,
-            UserDetailsService userDetailsService
+            UserDetailsService userDetailsService,
+            LimitadorTentativas limitador,
+            @Value("${app.frontend.host}") String frontendUrl
     ) {
+        this.limitador = limitador;
+        this.frontendUrl = frontendUrl;
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
     }
@@ -64,14 +74,15 @@ public class SecurityConfig {
         "http://localhost:5173",
         "http://localhost:3001",
         "https://*.vercel.app",
-        "https://sids-tube-8y4kawwa1-renan-cardoso-s-projects.vercel.app"
+        frontendUrl
 ));
 
         config.setAllowedMethods(Arrays.asList(
                 "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"
         ));
         config.setAllowedHeaders(List.of("*"));
-        config.setAllowCredentials(true);
+        // O login usa o cabeçalho Authorization, nunca cookies
+        config.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
@@ -89,7 +100,7 @@ public class SecurityConfig {
     ) throws Exception {
 
         JwtAuthenticationFilter jwtAuthFilter =
-                new JwtAuthenticationFilter(authenticationManager, jwtUtil);
+                new JwtAuthenticationFilter(authenticationManager, jwtUtil, limitador);
 
         JwtAuthorizationFilter authorizationFilter =
                 new JwtAuthorizationFilter(jwtUtil, userDetailsService);
@@ -119,7 +130,7 @@ public class SecurityConfig {
                         .requestMatchers("/usuarios/**").hasRole("GESTOR")
 
                         // VÍDEOS
-                        .requestMatchers(HttpMethod.GET, "/videos", "/videos/filter").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/videos", "/videos/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/videos").hasRole("GESTOR")
                         .requestMatchers(HttpMethod.PUT, "/videos/**").hasRole("GESTOR")
                         .requestMatchers(HttpMethod.DELETE, "/videos/**").hasRole("GESTOR")
@@ -130,7 +141,14 @@ public class SecurityConfig {
                         .requestMatchers("/comentarios/pendentes").hasRole("GESTOR")
                         .requestMatchers("/comentarios/*/aprovar").hasRole("GESTOR")
 
+                        .requestMatchers(HttpMethod.DELETE, "/comentarios/**").hasRole("GESTOR")
+
+                        // RELATÓRIOS
+                        .requestMatchers("/relatorios/**").hasRole("GESTOR")
+
                         // INTERAÇÕES
+                        .requestMatchers(HttpMethod.GET, "/curtidas").hasRole("GESTOR")
+                        .requestMatchers(HttpMethod.GET, "/visualizacoes", "/visualizacoes/video/*").hasRole("GESTOR")
                         .requestMatchers("/curtidas/**").hasAnyRole("ALUNO", "GESTOR")
                         .requestMatchers("/visualizacoes/**").hasAnyRole("ALUNO", "GESTOR")
                         .requestMatchers("/metricas/**").hasAnyRole("ALUNO", "GESTOR")

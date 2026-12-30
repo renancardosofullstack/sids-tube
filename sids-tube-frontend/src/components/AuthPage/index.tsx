@@ -16,7 +16,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ view, onLogin, onRegister })
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [name, setName] = useState('');
-    const [role] = useState<Role>('USUARIO');
+    const [role] = useState<Role>('ALUNO');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -35,7 +35,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ view, onLogin, onRegister })
                 await onRegister(name, email, password, role);
             }
         } catch (err: any) {
-            setError(err.message || 'Ocorreu um erro. Tente novamente.');
+            setError(err.response?.data?.message || err.response?.data?.error || 'Ocorreu um erro. Tente novamente.');
         } finally {
             setLoading(false);
         }
@@ -137,11 +137,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ view, onLogin, onRegister })
                                 <input
                                     type={showPassword ? 'text' : 'password'}
                                     required
-                                    minLength={6}
+                                    minLength={isLogin ? undefined : 8}
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     className={`${styles.input} pr-12`}
-                                    placeholder={!isLogin ? 'Mínimo 6 caracteres' : '••••••••'}
+                                    placeholder={!isLogin ? 'Mínimo 8 caracteres' : '••••••••'}
                                 />
 
                                 <button
@@ -156,7 +156,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ view, onLogin, onRegister })
 
                             {!isLogin && (
                                 <small className="text-emerald-700 text-sm">
-                                    A senha deve ter no mínimo 6 caracteres
+                                    A senha deve ter no mínimo 8 caracteres
                                 </small>
                             )}
                         </div>

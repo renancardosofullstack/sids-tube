@@ -21,7 +21,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/videos")
-@CrossOrigin(origins = "*")
 @Tag(name = "Vídeos", description = "Endpoints para gerenciamento de vídeos")
 public class VideoController {
 
@@ -41,6 +40,19 @@ public class VideoController {
     @GetMapping
     public ResponseEntity<List<VideoResponseDTO>> listarTodos() {
         return ResponseEntity.ok(videoService.listarTodos());
+    }
+
+    // ======================================================
+    // BUSCAR POR ID
+    // ======================================================
+    @Operation(summary = "Buscar vídeo por ID")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Vídeo encontrado"),
+        @ApiResponse(responseCode = "404", description = "Vídeo não encontrado")
+    })
+    @GetMapping("/{id}")
+    public ResponseEntity<VideoResponseDTO> buscarPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(videoService.buscarPorId(id));
     }
 
     // ======================================================

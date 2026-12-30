@@ -3,12 +3,12 @@ package com.serratec.alterdata.gitvideos.controller;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import com.serratec.alterdata.gitvideos.dto.RecuperarSenhaDTO;
 import com.serratec.alterdata.gitvideos.dto.ResetarSenhaRequestDTO;
+import com.serratec.alterdata.gitvideos.security.LimitadorTentativas;
 import com.serratec.alterdata.gitvideos.service.PasswordResetService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,9 +24,11 @@ public class PasswordResetController {
     @Autowired
     private PasswordResetService service;
 
-    // URL dinâmica vinda do application.properties
-    @Value("${app.backend.url}")
-    private String backendUrl;
+    // Evita encher a caixa de entrada de alguém com pedidos repetidos
+    private static final int LIMITE_PEDIDOS = 3;
+
+    @Autowired
+    private LimitadorTentativas limitador;
 
     // ========================================================
     // 1) Solicitar recuperação de senha
@@ -43,14 +45,15 @@ public class PasswordResetController {
     @PostMapping("/recuperar-senha")
     public ResponseEntity<?> recuperarSenha(@RequestBody RecuperarSenhaDTO dto) {
 
-        String token = service.criarToken(dto.email());
-
-        // 🔥 monta link dinâmico para local / produção
-        String link = backendUrl + "/auth/resetar-senha?token=" + token;
+        // A resposta é igual exista ou não a conta, e o link só vai por e-mail
+        String chave = LimitadorTentativas.chave("recuperar", dto.email(), null);
+        if (!limitador.bloqueado(chave, LIMITE_PEDIDOS)) {
+            limitador.registrar(chave);
+            service.criarToken(dto.email());
+        }
 
         return ResponseEntity.ok(Map.of(
-                "mensagem", "Se o email existir, enviaremos o link de recuperação.",
-                "linkDebug", link
+                "mensagem", "Se o email existir, enviaremos o link de recuperação."
         ));
     }
 

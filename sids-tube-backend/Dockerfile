@@ -13,6 +13,9 @@ WORKDIR /app
 
 COPY --from=build /app/target/*.jar app.jar
 
+RUN useradd --system --no-create-home sidstube
+USER sidstube
+
 EXPOSE 8001
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

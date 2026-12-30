@@ -5,9 +5,12 @@ import com.serratec.alterdata.gitvideos.dto.UsuarioDTO;
 import com.serratec.alterdata.gitvideos.enums.Role;
 import com.serratec.alterdata.gitvideos.model.Usuario;
 import com.serratec.alterdata.gitvideos.repository.UsuarioRepository;
+import com.serratec.alterdata.gitvideos.security.RegraSenha;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -49,8 +52,15 @@ public class UsuarioService {
     //  CRIAÇÃO DE USUÁRIO PUBLICO: SEMPRE ALUNO
     public UsuarioDTO criar(UsuarioCreateDTO dto) {
 
+        if (dto.getNome() == null || dto.getNome().isBlank()
+                || dto.getEmail() == null || !dto.getEmail().contains("@")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe nome e e-mail válidos");
+        }
+
+        RegraSenha.validar(dto.getSenha());
+
         if (repository.existsByEmail(dto.getEmail())) {
-            throw new RuntimeException("Email já cadastrado");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado");
         }
 
         Usuario usuario = new Usuario();

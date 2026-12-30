@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 @Service
 public class EmailService {
@@ -41,7 +42,7 @@ public class EmailService {
                 <br>
                 <small>Equipe Sid's Tube</small>
             </div>
-            """.formatted(tituloVideo);
+            """.formatted(HtmlUtils.htmlEscape(tituloVideo));
 
         enviarEmail(destinatario, assunto, html);
     }

@@ -2,6 +2,8 @@ package com.serratec.alterdata.gitvideos.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.serratec.alterdata.gitvideos.security.UserDetailsImpl;
 import org.springframework.web.bind.annotation.*;
 
 import com.serratec.alterdata.gitvideos.dto.ComentarioRequestDto;
@@ -17,7 +19,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/comentarios")
-@CrossOrigin(origins = "*")
 @Tag(name = "Comentários", description = "Endpoints para CRUD, moderação e histórico de comentários")
 public class ComentarioController {
 
@@ -35,9 +36,10 @@ public class ComentarioController {
     @PostMapping("/videos/{videoId}")
     public ResponseEntity<ComentarioResponseDto> criar(
             @PathVariable Long videoId,
-            @RequestBody ComentarioRequestDto dto
+            @RequestBody ComentarioRequestDto dto,
+            @AuthenticationPrincipal UserDetailsImpl logado
     ) {
-        return ResponseEntity.ok(comentarioService.criarComentario(videoId, dto));
+        return ResponseEntity.ok(comentarioService.criarComentario(videoId, dto, logado));
     }
 
     @Operation(summary = "Listar comentários públicos de um vídeo")
@@ -63,23 +65,30 @@ public class ComentarioController {
 
     @Operation(summary = "Histórico do aluno")
     @GetMapping("/usuario/{usuarioId}")
-    public ResponseEntity<List<ComentarioResponseDto>> listarPorUsuario(@PathVariable Long usuarioId) {
-        return ResponseEntity.ok(comentarioService.listarPorUsuario(usuarioId));
+    public ResponseEntity<List<ComentarioResponseDto>> listarPorUsuario(
+            @PathVariable Long usuarioId,
+            @AuthenticationPrincipal UserDetailsImpl logado
+    ) {
+        return ResponseEntity.ok(comentarioService.listarPorUsuario(usuarioId, logado));
     }
 
     @Operation(summary = "Buscar comentário por ID")
     @GetMapping("/{comentarioId}")
-    public ResponseEntity<ComentarioResponseDto> buscarPorId(@PathVariable Long comentarioId) {
-        return ResponseEntity.ok(comentarioService.buscarPorId(comentarioId));
+    public ResponseEntity<ComentarioResponseDto> buscarPorId(
+            @PathVariable Long comentarioId,
+            @AuthenticationPrincipal UserDetailsImpl logado
+    ) {
+        return ResponseEntity.ok(comentarioService.buscarPorId(comentarioId, logado));
     }
 
     @Operation(summary = "Atualizar comentário")
     @PutMapping("/{comentarioId}")
     public ResponseEntity<ComentarioResponseDto> atualizar(
             @PathVariable Long comentarioId,
-            @RequestBody ComentarioRequestDto dto
+            @RequestBody ComentarioRequestDto dto,
+            @AuthenticationPrincipal UserDetailsImpl logado
     ) {
-        return ResponseEntity.ok(comentarioService.atualizar(comentarioId, dto));
+        return ResponseEntity.ok(comentarioService.atualizar(comentarioId, dto, logado));
     }
 
     @Operation(summary = "Deletar comentário")

@@ -1,6 +1,7 @@
 package com.serratec.alterdata.gitvideos.model;
 
 import com.serratec.alterdata.gitvideos.enums.Role;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -27,6 +28,7 @@ public class Usuario {
     )
     private String email;
 
+    @JsonIgnore
     @Column(name = "senha_hash")
     @Schema(
             description = "Senha criptografada (não exibida no Swagger)",

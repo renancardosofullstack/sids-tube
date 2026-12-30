@@ -21,30 +21,10 @@ const VideoDetailPage: React.FC = () => {
       try {
         setLoading(true);
 
-        const [videosResponse, likesResponse] = await Promise.all([
-          api.get("/videos"),
-          api.get("/curtidas").catch(() => ({ data: [] })),
+        const [{ data: videoData }, { data: videoLikesCount }] = await Promise.all([
+          api.get(`/videos/${id}`),
+          api.get<number>(`/curtidas/video/${id}/count`).catch(() => ({ data: 0 })),
         ]);
-
-        const videosData = Array.isArray(videosResponse.data)
-          ? videosResponse.data
-          : [];
-
-        const videoData = videosData.find((v: any) => String(v.id) === String(id));
-
-        if (!videoData) {
-          setVideo(null);
-          return;
-        }
-
-        const allLikes = Array.isArray(likesResponse.data)
-          ? likesResponse.data
-          : [];
-
-        const videoLikesCount = allLikes.filter((like: any) => {
-          const likeVideoId = like.videoId || like.video_id || like.video?.id;
-          return String(likeVideoId) === String(id);
-        }).length;
 
         const normalized: Video = {
           id: String(videoData.id),
@@ -80,6 +60,7 @@ const VideoDetailPage: React.FC = () => {
         }
       } catch (err) {
         console.error("Erro ao carregar vídeo:", err);
+        setVideo(null);
       } finally {
         setLoading(false);
       }
