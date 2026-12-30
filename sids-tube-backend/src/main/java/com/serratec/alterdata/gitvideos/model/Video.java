@@ -21,6 +21,7 @@ public class Video {
     private String titulo;
 
     @Schema(description = "Descrição do conteúdo do vídeo", example = "Explicação detalhada sobre API REST com Spring")
+    @Column(length = 5000)
     private String descricao;
 
     @Schema(description = "Categoria do vídeo", example = "Backend")

@@ -2,39 +2,44 @@ package com.serratec.alterdata.gitvideos.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "DTO para criação ou atualização de um vídeo")
 public class VideoRequestDTO {
 
-    @NotBlank
+    @NotBlank(message = "Informe o título")
     @Schema(
         description = "Título do vídeo",
         example = "Introdução ao Spring Boot",
         required = true
     )
+    @Size(max = 255, message = "O título pode ter até 255 caracteres")
     private String titulo;
 
     @Schema(
         description = "Descrição detalhada do conteúdo do vídeo",
         example = "Neste vídeo explicamos os conceitos básicos do Spring Boot"
     )
+    @Size(max = 5000, message = "A descrição pode ter até 5000 caracteres")
     private String descricao;
 
     @Schema(
         description = "Categoria do vídeo",
         example = "Backend"
     )
+    @Size(max = 255, message = "A categoria pode ter até 255 caracteres")
     private String categoria;
 
-    @NotBlank
+    @NotBlank(message = "Informe o link do vídeo")
     @Schema(
         description = "URL do vídeo hospedado",
         example = "https://www.youtube.com/watch?v=abc123",
         required = true
     )
     @Pattern(regexp = "(?i)https?://.+", message = "Use um link http ou https")
+    @Size(max = 255, message = "O link do vídeo pode ter até 255 caracteres")
     private String urlVideo;
 
     @Schema(
@@ -42,6 +47,7 @@ public class VideoRequestDTO {
         example = "https://img.youtube.com/vi/abc123/hqdefault.jpg"
     )
     @Pattern(regexp = "(?i)(https?://.+)?", message = "Use um link http ou https")
+    @Size(max = 255, message = "O link da miniatura pode ter até 255 caracteres")
     private String urlThumbnail;
 
     @Schema(
