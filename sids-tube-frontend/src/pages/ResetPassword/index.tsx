@@ -1,6 +1,7 @@
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useState, FormEvent } from "react";
 import api from "../../services/api/api";
+import { mensagemDeErro } from "../../services/api/erros";
 import * as styles from "./styles";
 
 export default function ResetPassword() {
@@ -20,7 +21,7 @@ export default function ResetPassword() {
       <div className={styles.container}>
         <div className={styles.card}>
           <p className={styles.errorMessage}>
-            Token inválido ou ausente.
+            Este link está incompleto. Abra o link do e-mail de novo ou peça outro.
           </p>
         </div>
       </div>
@@ -51,7 +52,7 @@ export default function ResetPassword() {
       }, 2000);
 
     } catch (error) {
-      setErro("Token inválido ou expirado");
+      setErro(mensagemDeErro(error));
     } finally {
       setLoading(false);
     }

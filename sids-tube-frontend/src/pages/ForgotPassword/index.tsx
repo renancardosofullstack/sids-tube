@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import api from "../../services/api/api";
+import { mensagemDeErro } from "../../services/api/erros";
 import * as styles from "./styles";
 
 const ForgotPassword: React.FC = () => {
@@ -19,8 +20,8 @@ const ForgotPassword: React.FC = () => {
       setSuccess(
         "Se o e-mail existir, você receberá um link para redefinir sua senha."
       );
-    } catch {
-      setError("Erro ao solicitar recuperação de senha.");
+    } catch (err) {
+      setError(`O pedido não foi enviado. ${mensagemDeErro(err)}`);
     } finally {
       setLoading(false);
     }

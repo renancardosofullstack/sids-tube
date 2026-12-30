@@ -3,6 +3,7 @@ import { AppView, Role } from '../../types';
 import { Mail, Lock, User, CheckCircle, Eye, EyeOff } from 'lucide-react';
 import * as styles from './styles';
 import { useNavigate } from 'react-router-dom';
+import { mensagemDeErro } from '../../services/api/erros';
 
 interface AuthPageProps {
     view: AppView.LOGIN | AppView.REGISTER;
@@ -34,8 +35,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ view, onLogin, onRegister })
             } else {
                 await onRegister(name, email, password, role);
             }
-        } catch (err: any) {
-            setError(err.response?.data?.message || err.response?.data?.error || 'Ocorreu um erro. Tente novamente.');
+        } catch (err) {
+            setError(mensagemDeErro(err, isLogin ? { 401: 'E-mail ou senha incorretos. Confira os dados ou crie uma conta.' } : {}));
         } finally {
             setLoading(false);
         }

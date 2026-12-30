@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Lock, PlayCircle, LogIn } from "lucide-react";
 
 import api from "../../services/api/api";
+import { mensagemDeErro } from "../../services/api/erros";
 import { getThumbnail } from "../../services/youtube";
 
 interface VideoType {
@@ -20,13 +21,13 @@ export default function PublicVideosPage() {
 
   const [videos, setVideos] = useState<VideoType[]>([]);
   const [loading, setLoading] = useState(true);
-  const [erro, setErro] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [demorando, setDemorando] = useState(false);
   const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     setLoading(true);
-    setErro(false);
+    setErro(null);
     // O servidor gratuito hiberna e pode levar cerca de um minuto para acordar
     const aviso = setTimeout(() => setDemorando(true), 4000);
 
@@ -38,7 +39,7 @@ export default function PublicVideosPage() {
       })
       .catch((error) => {
         console.error("Erro ao carregar vídeos públicos:", error);
-        setErro(true);
+        setErro(mensagemDeErro(error));
       })
       .finally(() => {
         clearTimeout(aviso);
@@ -99,7 +100,7 @@ export default function PublicVideosPage() {
               <p className="text-5xl">🦥</p>
               <h2 className="mt-4 text-2xl font-black">Não foi possível carregar os vídeos</h2>
               <p className="mt-2 text-emerald-100">
-                O servidor não respondeu. Tente de novo em alguns instantes.
+                {erro}
               </p>
               <button
                 type="button"

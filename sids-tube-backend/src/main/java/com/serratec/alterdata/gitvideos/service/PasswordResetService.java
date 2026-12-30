@@ -121,10 +121,10 @@ public class PasswordResetService {
         RegraSenha.validar(novaSenha);
 
         PasswordResetToken entity = tokenRepository.findByToken(hash(String.valueOf(token)))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token inválido ou expirado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Este link é inválido ou já expirou. Peça um novo link para redefinir a senha."));
 
         if (entity.expirado()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token inválido ou expirado");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Este link é inválido ou já expirou. Peça um novo link para redefinir a senha.");
         }
 
         Usuario usuario = entity.getUsuario();

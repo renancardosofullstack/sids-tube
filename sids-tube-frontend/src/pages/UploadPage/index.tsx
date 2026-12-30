@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import videoService from "../../services/api/videos";
+import { mensagemDeErro } from "../../services/api/erros";
 import VideoForm from "../../components/VideoForm";
 
 export default function UploadPage() {
@@ -18,7 +19,7 @@ export default function UploadPage() {
       navigate("/catalogo");
     } catch (error) {
       console.error("Erro ao cadastrar vídeo:", error);
-      alert("Ocorreu um erro ao tentar salvar o vídeo. Tente novamente.");
+      alert(`O vídeo não foi salvo. ${mensagemDeErro(error)}`);
     }
   };
 

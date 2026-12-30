@@ -138,7 +138,7 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
 
         response.getWriter().write(
-                "{\"error\":\"Usuário ou senha inválidos\"}"
+                "{\"error\":\"E-mail ou senha incorretos\"}"
         );
     }
 }
